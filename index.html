@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Weekly Dish</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    :root {
+      --black: #0a0a0a;
+      --white: #f5f0e8;
+      --yellow: #FFD700;
+      --orange: #FF4500;
+      --pink: #FF1493;
+      --green: #00FF7F;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--white);
+      font-family: 'Space Mono', monospace;
+      overflow-x: hidden;
+      cursor: crosshair;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.4;
+    }
+
+    /* MARQUEE */
+    .marquee-wrap { background: var(--yellow); color: var(--black); overflow: hidden; white-space: nowrap; padding: 10px 0; border-bottom: 3px solid var(--orange); }
+    .marquee-track { display: inline-block; animation: marquee 18s linear infinite; }
+    .marquee-track span { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 0.12em; padding: 0 3rem; }
+    .marquee-track span::after { content: " ★ "; color: var(--orange); }
+    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* NAV */
+    nav { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 3rem; border-bottom: 2px solid #222; position: sticky; top: 0; background: rgba(10,10,10,0.95); backdrop-filter: blur(8px); z-index: 100; }
+    .nav-logo { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; color: var(--yellow); letter-spacing: 0.08em; text-decoration: none; }
+    .nav-links { display: flex; gap: 2rem; list-style: none; }
+    .nav-links a { color: var(--white); text-decoration: none; font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase; transition: color 0.2s; }
+    .nav-links a:hover { color: var(--yellow); }
+    .nav-order-btn { background: var(--orange); color: var(--white); border: none; padding: 0.6rem 1.4rem; font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; letter-spacing: 0.1em; cursor: pointer; transition: background 0.2s, transform 0.1s; }
+    .nav-order-btn:hover { background: var(--pink); transform: skewX(-3deg); }
+
+    /* HERO */
+    .hero { min-height: 92vh; display: grid; grid-template-columns: 55% 45%; position: relative; overflow: hidden; }
+    .hero-left { padding: 5rem 3rem 5rem 4rem; display: flex; flex-direction: column; justify-content: center; position: relative; z-index: 2; }
+    .hero-eyebrow { font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--orange); margin-bottom: 1.5rem; border-left: 3px solid var(--orange); padding-left: 0.8rem; }
+    .hero-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(4rem, 7vw, 7.5rem); line-height: 0.92; letter-spacing: -0.01em; color: var(--white); margin-bottom: 0.5rem; }
+    .hero-title .accent { color: var(--yellow); display: block; }
+    .hero-dish-name { font-family: 'Instrument Serif', serif; font-style: italic; font-size: clamp(1.4rem, 2.5vw, 2rem); color: var(--green); margin: 1rem 0 1.5rem; border-bottom: 1px dashed #444; padding-bottom: 1rem; }
+    .hero-desc { font-size: 0.82rem; line-height: 1.8; color: #aaa; max-width: 38ch; margin-bottom: 2rem; }
+    .hero-price-block { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1rem; }
+    .price-label { font-size: 0.7rem; letter-spacing: 0.2em; color: #666; text-transform: uppercase; }
+    .price-amount { font-family: 'Bebas Neue', sans-serif; font-size: 3.5rem; color: var(--yellow); line-height: 1; }
+    .price-currency { font-size: 1.5rem; color: #888; }
+
+    /* portions pill */
+    .portions-pill { display: inline-flex; align-items: center; gap: 0.6rem; background: #141414; border: 1px solid #2a2a2a; padding: 0.45rem 1rem 0.45rem 0.7rem; font-size: 0.7rem; letter-spacing: 0.1em; margin-bottom: 1.8rem; color: #888; width: fit-content; }
+    .portions-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+    .portions-pill.low .dot { background: var(--orange); animation: pulse 1s ease-in-out infinite; }
+    .portions-pill.sold-out .dot { background: #ff3333; animation: none; }
+    .portions-pill .count { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; color: var(--green); }
+    .portions-pill.low .count { color: var(--orange); }
+    .portions-pill.sold-out .count { color: #ff3333; }
+    @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.4} }
+
+    .hero-cta { display: inline-flex; align-items: center; gap: 1rem; background: var(--yellow); color: var(--black); border: none; padding: 1.1rem 2.5rem; font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 0.1em; cursor: pointer; transition: all 0.2s; text-transform: uppercase; position: relative; overflow: hidden; max-width: fit-content; }
+    .hero-cta::after { content: ''; position: absolute; inset: 0; background: var(--orange); transform: translateX(-101%); transition: transform 0.3s; z-index: 0; }
+    .hero-cta:hover::after { transform: translateX(0); }
+    .hero-cta span { position: relative; z-index: 1; }
+    .hero-cta:hover { color: var(--white); }
+    .hero-cta:disabled { opacity: 0.4; cursor: not-allowed; }
+    .hero-cta:disabled::after { display: none; }
+
+    /* HERO RIGHT */
+    .hero-right { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #0c0c0c; border-left: 1px solid #1a1a1a; }
+    .hero-bg-text { position: absolute; font-family: 'Bebas Neue', sans-serif; font-size: 22vw; color: transparent; -webkit-text-stroke: 1px #161616; line-height: 1; user-select: none; z-index: 0; white-space: nowrap; }
+
+    .dish-frame { position: relative; z-index: 2; width: 340px; height: 340px; border-radius: 50%; box-shadow: 0 0 0 18px #111, 0 0 0 20px var(--yellow), 0 30px 80px rgba(255,69,0,0.35); animation: float 4s ease-in-out infinite; overflow: hidden; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 35% 35%, #ff6b35, #ff4500 50%, #8b0000); flex-shrink: 0; }
+    .dish-frame.has-image { background: #111; }
+    .dish-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #dishEmoji { font-size: 8rem; line-height: 1; }
+    @keyframes float { 0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-18px) rotate(2deg)} }
+
+    .week-badge { position: absolute; top: 2.5rem; right: 2rem; background: var(--pink); color: var(--white); font-family: 'Bebas Neue', sans-serif; font-size: 0.9rem; letter-spacing: 0.12em; padding: 0.5rem 1rem; transform: rotate(8deg); z-index: 3; }
+
+    /* DIVIDER */
+    .divider { height: 4px; background: repeating-linear-gradient(90deg,var(--yellow) 0px,var(--yellow) 20px,var(--black) 20px,var(--black) 30px); }
+
+    /* HOW IT WORKS */
+    .how-section { padding: 6rem 4rem; }
+    .section-label { font-size: 0.65rem; letter-spacing: 0.4em; text-transform: uppercase; color: var(--orange); margin-bottom: 1rem; }
+    .section-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2.5rem, 5vw, 4.5rem); line-height: 1; margin-bottom: 4rem; }
+    .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+    .step { background: #111; padding: 2.5rem; border: 1px solid #1a1a1a; position: relative; transition: background 0.3s; }
+    .step:hover { background: #151515; }
+    .step-num { font-family: 'Bebas Neue', sans-serif; font-size: 5rem; color: #1e1e1e; line-height: 1; margin-bottom: 1rem; transition: color 0.3s; }
+    .step:hover .step-num { color: var(--yellow); }
+    .step-icon { font-size: 2rem; margin-bottom: 1rem; }
+    .step h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 0.05em; margin-bottom: 0.8rem; color: var(--white); }
+    .step p { font-size: 0.78rem; color: #777; line-height: 1.8; }
+
+    /* ABOUT */
+    .about-section { padding: 6rem 4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: center; border-top: 1px solid #1a1a1a; }
+    .about-big { font-family: 'Bebas Neue', sans-serif; font-size: clamp(3rem, 6vw, 6rem); line-height: 0.95; margin-bottom: 2rem; }
+    .about-big .line2 { color: var(--yellow); }
+    .about-body { font-size: 0.82rem; color: #888; line-height: 2; margin-bottom: 1.5rem; white-space: pre-line; }
+    .about-sig { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 1.5rem; color: var(--green); }
+    .about-right { background: #111; padding: 3rem; border: 1px solid #222; position: relative; }
+    .about-right::before { content: '★'; position: absolute; top: -1rem; left: 2rem; background: var(--pink); color: var(--black); font-size: 1.5rem; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; }
+    .detail-list { list-style: none; }
+    .detail-list li { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid #1a1a1a; font-size: 0.78rem; gap: 1rem; }
+    .detail-list li:last-child { border-bottom: none; }
+    .detail-list .label { color: #555; text-transform: uppercase; letter-spacing: 0.1em; flex-shrink: 0; }
+    .detail-list .value { color: var(--white); font-weight: 700; text-align: right; }
+
+    /* ORDER */
+    .order-section { padding: 6rem 4rem; background: var(--yellow); color: var(--black); position: relative; overflow: hidden; }
+    .order-section::before { content: 'ORDER'; position: absolute; font-family: 'Bebas Neue', sans-serif; font-size: 20vw; color: rgba(0,0,0,0.06); right: -2rem; top: 50%; transform: translateY(-50%); line-height: 1; pointer-events: none; }
+    .order-section .section-label { color: var(--orange); }
+    .order-section .section-title { color: var(--black); }
+    .order-form { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 700px; margin-top: 2rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: #555; }
+    .form-group input, .form-group textarea { background: var(--black); color: var(--white); border: 2px solid transparent; padding: 0.9rem 1rem; font-family: 'Space Mono', monospace; font-size: 0.82rem; outline: none; transition: border-color 0.2s; width: 100%; }
+    .form-group input:focus, .form-group textarea:focus { border-color: var(--orange); }
+    .form-group textarea { resize: vertical; min-height: 100px; }
+    .qty-row { display: flex; align-items: center; }
+    .qty-btn { background: var(--black); color: var(--yellow); border: none; width: 44px; height: 44px; font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; cursor: pointer; transition: background 0.2s; }
+    .qty-btn:hover { background: var(--orange); color: var(--white); }
+    .qty-display { background: var(--black); color: var(--white); width: 60px; height: 44px; display: grid; place-items: center; font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; border-left: 1px solid #222; border-right: 1px solid #222; }
+    .order-total { margin-top: 1.5rem; font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; letter-spacing: 0.1em; color: #333; }
+    .order-total span { color: var(--black); font-size: 2rem; }
+    .pay-btn { margin-top: 1.5rem; background: var(--black); color: var(--yellow); border: none; padding: 1.2rem 3rem; font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 0.1em; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 1rem; }
+    .pay-btn:hover { background: var(--orange); color: var(--white); transform: translateY(-2px); }
+    .pay-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* CONTACT */
+    .contact-section { padding: 4rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #1a1a1a; gap: 2rem; flex-wrap: wrap; }
+    .contact-left .contact-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; color: var(--white); margin-bottom: 0.5rem; }
+    .contact-info { font-size: 0.78rem; color: #666; line-height: 2; }
+    .contact-info a { color: var(--yellow); text-decoration: none; }
+    .social-links { display: flex; gap: 1rem; margin-top: 1rem; }
+    .social-link { background: #111; border: 1px solid #222; color: var(--white); padding: 0.5rem 1rem; font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; text-decoration: none; transition: all 0.2s; }
+    .social-link:hover { background: var(--yellow); color: var(--black); }
+
+    /* FOOTER */
+    footer { background: #050505; border-top: 3px solid var(--yellow); padding: 2rem 4rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.65rem; color: #333; letter-spacing: 0.15em; }
+    footer .footer-logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; color: var(--yellow); }
+
+    /* ADMIN TOGGLE */
+    .admin-toggle { position: fixed; bottom: 2rem; right: 2rem; background: var(--pink); color: var(--white); border: none; width: 56px; height: 56px; border-radius: 50%; font-size: 1.4rem; cursor: pointer; z-index: 1000; box-shadow: 0 4px 20px rgba(255,20,147,0.4); transition: transform 0.2s, background 0.2s; }
+    .admin-toggle:hover { transform: scale(1.1); background: var(--orange); }
+
+    /* ADMIN PANEL */
+    .admin-panel { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.92); backdrop-filter: blur(10px); }
+    .admin-panel.open { display: flex; }
+    .admin-box { background: #111; border: 2px solid var(--yellow); width: min(740px, 95vw); max-height: 90vh; overflow-y: auto; padding: 2.5rem; position: relative; }
+    .admin-box h2 { font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; color: var(--yellow); margin-bottom: 0.3rem; }
+    .admin-box p.sub { font-size: 0.72rem; color: #555; margin-bottom: 2rem; letter-spacing: 0.1em; }
+    .admin-close { position: absolute; top: 1.5rem; right: 1.5rem; background: none; border: 1px solid #333; color: var(--white); width: 36px; height: 36px; cursor: pointer; font-size: 1rem; transition: all 0.2s; }
+    .admin-close:hover { background: var(--orange); border-color: var(--orange); }
+    .admin-section-head { font-family: 'Bebas Neue', sans-serif; font-size: 0.95rem; letter-spacing: 0.2em; color: var(--orange); border-bottom: 1px solid #222; padding-bottom: 0.5rem; margin: 1.8rem 0 1rem; grid-column: 1 / -1; }
+    .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .admin-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .admin-group.full { grid-column: 1 / -1; }
+    .admin-group label { font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: #666; }
+    .admin-group input, .admin-group textarea { background: #0a0a0a; color: var(--white); border: 1px solid #222; padding: 0.8rem 1rem; font-family: 'Space Mono', monospace; font-size: 0.82rem; outline: none; transition: border-color 0.2s; width: 100%; }
+    .admin-group input:focus, .admin-group textarea:focus { border-color: var(--yellow); }
+    .admin-group textarea { resize: vertical; min-height: 80px; }
+
+    /* image upload */
+    .img-upload-area { grid-column: 1 / -1; display: flex; align-items: center; gap: 1.5rem; background: #0a0a0a; border: 1px dashed #2a2a2a; padding: 1.2rem; }
+    .img-preview { width: 72px; height: 72px; border-radius: 50%; background: #1a1a1a; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; overflow: hidden; flex-shrink: 0; border: 2px solid #2a2a2a; }
+    .img-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .img-upload-info { flex: 1; }
+    .img-upload-info p { font-size: 0.72rem; color: #555; line-height: 1.7; margin-bottom: 0.6rem; }
+    .img-btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .img-pick-btn { background: #1a1a1a; color: var(--yellow); border: 1px solid #333; padding: 0.5rem 1.2rem; font-family: 'Bebas Neue', sans-serif; font-size: 0.9rem; letter-spacing: 0.1em; cursor: pointer; transition: all 0.2s; }
+    .img-pick-btn:hover { background: var(--yellow); color: var(--black); }
+    #imgFileInput { display: none; }
+    .img-clear-btn { background: none; color: #555; border: 1px solid #222; padding: 0.5rem 0.8rem; font-family: 'Space Mono', monospace; font-size: 0.65rem; cursor: pointer; transition: all 0.2s; }
+    .img-clear-btn:hover { color: var(--orange); border-color: var(--orange); }
+
+    .admin-save { margin-top: 2rem; width: 100%; background: var(--yellow); color: var(--black); border: none; padding: 1rem; font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 0.1em; cursor: pointer; transition: background 0.2s; }
+    .admin-save:hover { background: var(--green); }
+    .admin-note { margin-top: 1rem; padding: 1rem; background: #0a0a0a; border-left: 3px solid var(--orange); font-size: 0.72rem; color: #666; line-height: 1.7; }
+
+    /* PW GATE */
+    .pw-gate { display: flex; flex-direction: column; gap: 1rem; }
+    .pw-gate input { background: #0a0a0a; color: var(--white); border: 1px solid #333; padding: 0.8rem 1rem; font-family: 'Space Mono', monospace; font-size: 1rem; outline: none; }
+    .pw-gate input:focus { border-color: var(--yellow); }
+    .pw-gate button { background: var(--yellow); color: var(--black); border: none; padding: 0.8rem; font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 0.1em; cursor: pointer; }
+    .pw-error { color: var(--orange); font-size: 0.75rem; display: none; }
+
+    /* TOAST */
+    .toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--green); color: var(--black); padding: 1rem 2rem; font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 0.1em; z-index: 3000; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1); white-space: nowrap; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; min-height: auto; }
+      .hero-right { height: 380px; border-left: none; border-top: 1px solid #1a1a1a; }
+      .about-section { grid-template-columns: 1fr; gap: 3rem; }
+      .order-form { grid-template-columns: 1fr; }
+      .steps-grid { grid-template-columns: 1fr; }
+      nav { padding: 1rem 1.5rem; }
+      .nav-links { display: none; }
+      .how-section, .about-section, .order-section, .contact-section { padding: 4rem 1.5rem; }
+      footer { flex-direction: column; gap: 1rem; text-align: center; }
+      .admin-grid { grid-template-columns: 1fr; }
+      .dish-frame { width: 260px; height: 260px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-track">
+    <span>WEEKLY SPECIAL</span><span>FRESH MADE</span><span>LIMITED PORTIONS</span>
+    <span>ORDER NOW</span><span>HOMEMADE LOVE</span><span>THIS WEEK ONLY</span>
+    <span>WEEKLY SPECIAL</span><span>FRESH MADE</span><span>LIMITED PORTIONS</span>
+    <span>ORDER NOW</span><span>HOMEMADE LOVE</span><span>THIS WEEK ONLY</span>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo" id="navLogo">THE WEEKLY DISH</a>
+  <ul class="nav-links">
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#order">Order</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <button class="nav-order-btn" onclick="document.getElementById('order').scrollIntoView({behavior:'smooth'})">ORDER NOW →</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <p class="hero-eyebrow">★ This Week's Special ★</p>
+    <h1 class="hero-title">
+      FOOD
+      <span class="accent">MADE WITH</span>
+      LOVE.
+    </h1>
+    <p class="hero-dish-name" id="heroDishName">Butter Chicken Bowl</p>
+    <p class="hero-desc" id="heroDishDesc">Rich, creamy, slow-cooked butter chicken served over fragrant basmati rice. Made fresh every week in small batches — because good food shouldn't be rushed.</p>
+    <div class="hero-price-block">
+      <span class="price-label">Per Portion</span>
+      <div class="price-amount"><span class="price-currency">₹</span><span id="heroPrice">249</span></div>
+    </div>
+    <div class="portions-pill" id="portionsPill">
+      <span class="dot"></span>
+      <span class="count" id="portionsCountHero">10</span>
+      <span>PORTIONS LEFT THIS WEEK</span>
+    </div>
+    <button class="hero-cta" id="heroCta" onclick="document.getElementById('order').scrollIntoView({behavior:'smooth'})">
+      <span>GRAB YOUR PORTION →</span>
+    </button>
+  </div>
+
+  <div class="hero-right">
+    <div class="hero-bg-text">EAT</div>
+    <div class="dish-frame" id="dishFrame">
+      <span id="dishEmoji">🍛</span>
+    </div>
+    <div class="week-badge">THIS WEEK</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how">
+  <p class="section-label">The Process</p>
+  <h2 class="section-title">HOW IT<br><span style="color:var(--yellow)">WORKS</span></h2>
+  <div class="steps-grid">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-icon">👀</div>
+      <h3>Check the Weekly Dish</h3>
+      <p>Every week we feature a new dish — homemade in small batches. Limited portions available, so check early!</p>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-icon">🛒</div>
+      <h3>Place Your Order</h3>
+      <p>Fill in your details, choose your quantity, and pay securely via Razorpay. Simple, fast, done.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-icon">🏠</div>
+      <h3>Pick Up or Meet Us!</h3>
+      <p>We're a small home business, so we'd absolutely love it if you could arrange a pickup — or even drop by to collect your order in person. We'd genuinely love to meet you! 🤍</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ABOUT -->
+<section class="about-section" id="about">
+  <div class="about-left">
+    <div class="about-big">
+      MADE<br>
+      <span class="line2">FROM THE</span><br>
+      HEART.
+    </div>
+    <p class="about-body" id="aboutBody">Hi! I'm a home cook with a passion for bold flavors and comforting meals. Every week I pick one dish I love making — and share it with my community in small, carefully made portions.
+
+No preservatives. No shortcuts. Just real food, made with intention.</p>
+    <div class="about-sig" id="aboutSig">— Your Chef 👩‍🍳</div>
+  </div>
+  <div class="about-right">
+    <ul class="detail-list">
+      <li>
+        <span class="label">Portions Left</span>
+        <span class="value" id="portionsAvail">10 of 10</span>
+      </li>
+      <li>
+        <span class="label">Order Deadline</span>
+        <span class="value" id="orderDeadline">Friday, 6 PM</span>
+      </li>
+      <li>
+        <span class="label">Delivery / Pickup</span>
+        <span class="value" id="deliveryInfo">Sunday</span>
+      </li>
+      <li>
+        <span class="label">Location</span>
+        <span class="value" id="locationInfo">Bengaluru, IN</span>
+      </li>
+      <li>
+        <span class="label">Allergens</span>
+        <span class="value" id="allergensInfo">Dairy, Gluten</span>
+      </li>
+      <li>
+        <span class="label">Payment</span>
+        <span class="value">Razorpay (UPI / Cards)</span>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ORDER -->
+<section class="order-section" id="order">
+  <p class="section-label">Place Your Order</p>
+  <h2 class="section-title">THIS WEEK:<br><span id="orderDishTitle">BUTTER CHICKEN BOWL</span></h2>
+
+  <div class="order-form">
+    <div class="form-group">
+      <label>Your Name</label>
+      <input type="text" id="custName" placeholder="Full name" />
+    </div>
+    <div class="form-group">
+      <label>Phone Number</label>
+      <input type="tel" id="custPhone" placeholder="+91 XXXXX XXXXX" />
+    </div>
+    <div class="form-group full">
+      <label>Pickup / Delivery Note</label>
+      <textarea id="custAddress" placeholder="Happy to arrange a pickup — we'd love to meet you! Or let us know if you need delivery."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Quantity</label>
+      <div class="qty-row">
+        <button class="qty-btn" onclick="changeQty(-1)">−</button>
+        <div class="qty-display" id="qtyDisplay">1</div>
+        <button class="qty-btn" onclick="changeQty(1)">+</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Special Instructions</label>
+      <input type="text" id="custNote" placeholder="Spice level, allergies, etc." />
+    </div>
+  </div>
+
+  <div class="order-total">TOTAL: <span>₹<span id="totalDisplay">249</span></span></div>
+  <button class="pay-btn" id="payBtn" onclick="initiatePayment()">⚡ PAY WITH RAZORPAY</button>
+</section>
+
+<!-- CONTACT -->
+<section class="contact-section" id="contact">
+  <div class="contact-left">
+    <div class="contact-title">GET IN TOUCH</div>
+    <div class="contact-info">
+      📞 <a href="tel:+919999999999" id="contactPhone">+91 99999 99999</a><br>
+      ✉️ <a href="mailto:hello@weeklydish.in" id="contactEmail">hello@weeklydish.in</a><br>
+      📍 <span id="contactLocation">Bengaluru, Karnataka</span>
+    </div>
+    <div class="social-links">
+      <a href="#" class="social-link" id="igLink">INSTAGRAM</a>
+      <a href="#" class="social-link" id="waLink">WHATSAPP</a>
+    </div>
+  </div>
+  <div style="font-family:'Bebas Neue',sans-serif; font-size:clamp(2rem,4vw,3.5rem); color:#111; text-align:right; line-height:1.1;">
+    QUESTIONS?<br>WE'RE<br><span style="color:var(--orange)">FRIENDLY.</span>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo" id="footerLogo">THE WEEKLY DISH</div>
+  <div>© 2025 · MADE WITH ♥ AT HOME · ALL RIGHTS RESERVED</div>
+  <div>POWERED BY RAZORPAY</div>
+</footer>
+
+<!-- ADMIN TOGGLE -->
+<button class="admin-toggle" onclick="openAdmin()" title="Admin Panel">⚙️</button>
+
+<!-- ADMIN PANEL -->
+<div class="admin-panel" id="adminPanel">
+  <div class="admin-box">
+    <button class="admin-close" onclick="closeAdmin()">✕</button>
+    <h2>⚙ ADMIN PANEL</h2>
+    <p class="sub">UPDATE YOUR WEEKLY DISH, PRICING & DETAILS</p>
+
+    <div id="pwGate" class="pw-gate">
+      <label style="font-size:0.7rem;letter-spacing:0.2em;color:#555;text-transform:uppercase;">Admin Password</label>
+      <input type="password" id="pwInput" placeholder="Enter password" onkeydown="if(event.key==='Enter')checkPw()" />
+      <p class="pw-error" id="pwError">❌ Incorrect password. Try again.</p>
+      <button onclick="checkPw()">UNLOCK →</button>
+      <p style="font-size:0.65rem;color:#444;margin-top:0.5rem;">Default password: <code style="color:var(--yellow)">dish2025</code></p>
+    </div>
+
+    <div id="adminForm" style="display:none;">
+      <div class="admin-grid">
+
+        <div class="admin-section-head">🍽 THIS WEEK'S DISH</div>
+        <div class="admin-group full"><label>Business Name</label><input type="text" id="a_bizName" placeholder="The Weekly Dish" /></div>
+        <div class="admin-group full"><label>Dish Name</label><input type="text" id="a_dishName" placeholder="Butter Chicken Bowl" /></div>
+        <div class="admin-group full"><label>Dish Description</label><textarea id="a_dishDesc" placeholder="Describe the dish..."></textarea></div>
+        <div class="admin-group"><label>Price per Portion (₹)</label><input type="number" id="a_price" placeholder="249" /></div>
+        <div class="admin-group"><label>Dish Emoji (if no photo)</label><input type="text" id="a_emoji" placeholder="🍛" maxlength="4" /></div>
+
+        <div class="admin-section-head">📸 DISH PHOTO</div>
+        <div class="img-upload-area">
+          <div class="img-preview" id="adminImgPreview"><span>🍛</span></div>
+          <div class="img-upload-info">
+            <p>Upload a photo of your dish — it replaces the emoji in the hero circle. Square images work best (JPG/PNG/WEBP).</p>
+            <div class="img-btn-row">
+              <button class="img-pick-btn" onclick="document.getElementById('imgFileInput').click()">📂 CHOOSE PHOTO</button>
+              <button class="img-clear-btn" onclick="clearImage()">✕ REMOVE PHOTO</button>
+            </div>
+            <input type="file" id="imgFileInput" accept="image/*" onchange="handleImageUpload(event)" />
+          </div>
+        </div>
+
+        <div class="admin-section-head">📦 PORTIONS & AVAILABILITY</div>
+        <div class="admin-group"><label>Total Portions This Week</label><input type="number" id="a_totalPortions" placeholder="10" min="1" /></div>
+        <div class="admin-group"><label>Portions Already Sold</label><input type="number" id="a_soldPortions" placeholder="0" min="0" /></div>
+        <div class="admin-group"><label>Order Deadline</label><input type="text" id="a_deadline" placeholder="Friday, 6 PM" /></div>
+        <div class="admin-group"><label>Delivery / Pickup Day</label><input type="text" id="a_delivery" placeholder="Sunday" /></div>
+        <div class="admin-group"><label>Location</label><input type="text" id="a_location" placeholder="Bengaluru, IN" /></div>
+        <div class="admin-group"><label>Allergens</label><input type="text" id="a_allergens" placeholder="Dairy, Gluten" /></div>
+
+        <div class="admin-section-head">💬 ABOUT SECTION</div>
+        <div class="admin-group full"><label>Your Story / Bio</label><textarea id="a_about" placeholder="Tell your story..." style="min-height:130px;"></textarea></div>
+        <div class="admin-group full"><label>Signature / Sign-off</label><input type="text" id="a_sig" placeholder="— Your Chef 👩‍🍳" /></div>
+
+        <div class="admin-section-head">📞 CONTACT INFO</div>
+        <div class="admin-group"><label>Phone</label><input type="text" id="a_phone" placeholder="+91 99999 99999" /></div>
+        <div class="admin-group"><label>Email</label><input type="email" id="a_email" placeholder="hello@weeklydish.in" /></div>
+        <div class="admin-group"><label>Location Display</label><input type="text" id="a_contactLoc" placeholder="Bengaluru, Karnataka" /></div>
+        <div class="admin-group"><label>Instagram URL</label><input type="url" id="a_ig" placeholder="https://instagram.com/..." /></div>
+        <div class="admin-group full"><label>WhatsApp URL</label><input type="url" id="a_wa" placeholder="https://wa.me/91..." /></div>
+
+        <div class="admin-section-head">💳 PAYMENT</div>
+        <div class="admin-group full"><label>Razorpay Key ID</label><input type="text" id="a_rzpKey" placeholder="rzp_live_XXXXXXXXXXXXXXXX" /></div>
+      </div>
+
+      <div class="admin-note">
+        ⚡ <strong style="color:var(--yellow)">Portions:</strong> Set "Total Portions" each week. As customers pay, portions reduce automatically. Use "Portions Already Sold" to manually adjust if needed (e.g. direct orders via WhatsApp).<br><br>
+        💳 <strong style="color:var(--yellow)">Razorpay Key:</strong> Get it from your Razorpay Dashboard → Settings → API Keys.
+      </div>
+
+      <button class="admin-save" onclick="saveAdmin()">✓ SAVE & PUBLISH CHANGES</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">✓ CHANGES SAVED!</div>
+
+<script>
+  const ADMIN_PASSWORD = 'dish2025'; // ← change this!
+  let qty = 1;
+  let currentPrice = 249;
+  let rzpKey = '';
+  let pendingImage = null; // null = no change, 'CLEAR' = remove, base64 = new image
+
+  // ── LOAD & RENDER ──
+  function loadData() {
+    const s = getSaved();
+
+    setText('navLogo',      s.bizName   || 'THE WEEKLY DISH');
+    setText('footerLogo',   s.bizName   || 'THE WEEKLY DISH');
+    setText('heroDishName', s.dishName  || 'Butter Chicken Bowl');
+    setText('heroDishDesc', s.dishDesc  || '');
+    setText('heroPrice',    s.price     || '249');
+    setText('orderDishTitle', (s.dishName || 'BUTTER CHICKEN BOWL').toUpperCase());
+    setText('aboutBody',    s.about     || '');
+    setText('aboutSig',     s.sig       || '— Your Chef 👩‍🍳');
+    setText('orderDeadline',s.deadline  || 'Friday, 6 PM');
+    setText('deliveryInfo', s.delivery  || 'Sunday');
+    setText('locationInfo', s.location  || 'Bengaluru, IN');
+    setText('allergensInfo',s.allergens || 'Dairy, Gluten');
+    setText('contactLocation', s.contactLoc || 'Bengaluru, Karnataka');
+
+    if (s.phone) { const el = document.getElementById('contactPhone'); el.textContent = s.phone; el.href = 'tel:' + s.phone.replace(/\s/g,''); }
+    if (s.email) { const el = document.getElementById('contactEmail'); el.textContent = s.email; el.href = 'mailto:' + s.email; }
+    if (s.ig)    document.getElementById('igLink').href = s.ig;
+    if (s.wa)    document.getElementById('waLink').href = s.wa;
+
+    currentPrice = parseInt(s.price) || 249;
+    rzpKey = s.rzpKey || '';
+
+    renderDishVisual(s);
+    renderPortions(s);
+    updateTotal();
+  }
+
+  function getSaved() { return JSON.parse(localStorage.getItem('weeklyDishData') || '{}'); }
+  function setText(id, val) { const el = document.getElementById(id); if (el && val !== undefined) el.textContent = val; }
+
+  // ── DISH VISUAL ──
+  function renderDishVisual(s) {
+    const frame   = document.getElementById('dishFrame');
+    const emojiEl = document.getElementById('dishEmoji');
+    // remove any existing img
+    frame.querySelectorAll('img').forEach(i => i.remove());
+
+    if (s.dishImage) {
+      frame.classList.add('has-image');
+      emojiEl.style.display = 'none';
+      const img = document.createElement('img');
+      img.src = s.dishImage;
+      img.alt = s.dishName || 'Dish';
+      frame.appendChild(img);
+    } else {
+      frame.classList.remove('has-image');
+      emojiEl.style.display = '';
+      emojiEl.textContent = s.emoji || '🍛';
+    }
+  }
+
+  // ── PORTIONS ──
+  function renderPortions(s) {
+    const total     = parseInt(s.totalPortions) || 10;
+    const sold      = parseInt(s.soldPortions)  || 0;
+    const remaining = Math.max(0, total - sold);
+
+    // Hero pill
+    const pill    = document.getElementById('portionsPill');
+    const countEl = document.getElementById('portionsCountHero');
+    pill.classList.remove('low','sold-out');
+    if (remaining === 0) {
+      pill.classList.add('sold-out');
+      countEl.textContent = 'SOLD OUT';
+    } else {
+      countEl.textContent = remaining;
+      if (remaining <= 3) pill.classList.add('low');
+    }
+
+    // About table
+    const avail = document.getElementById('portionsAvail');
+    if (avail) avail.textContent = remaining === 0 ? 'SOLD OUT' : `${remaining} of ${total}`;
+
+    // CTA / pay button
+    const heroCta = document.getElementById('heroCta');
+    const payBtn  = document.getElementById('payBtn');
+    if (remaining === 0) {
+      heroCta.disabled = true;
+      heroCta.querySelector('span').textContent = 'SOLD OUT THIS WEEK';
+      payBtn.disabled = true;
+      payBtn.textContent = '✕ SOLD OUT';
+    } else {
+      heroCta.disabled = false;
+      heroCta.querySelector('span').textContent = 'GRAB YOUR PORTION →';
+      payBtn.disabled = false;
+      if (payBtn.textContent.includes('SOLD')) payBtn.textContent = '⚡ PAY WITH RAZORPAY';
+    }
+  }
+
+  // ── QTY ──
+  function changeQty(delta) {
+    const s = getSaved();
+    const remaining = Math.max(0, (parseInt(s.totalPortions)||10) - (parseInt(s.soldPortions)||0));
+    qty = Math.max(1, Math.min(remaining || 1, qty + delta));
+    document.getElementById('qtyDisplay').textContent = qty;
+    updateTotal();
+  }
+
+  function updateTotal() {
+    document.getElementById('totalDisplay').textContent = (currentPrice * qty).toLocaleString('en-IN');
+  }
+
+  // ── PAYMENT ──
+  function initiatePayment() {
+    const name  = document.getElementById('custName').value.trim();
+    const phone = document.getElementById('custPhone').value.trim();
+    if (!name || !phone) { showToast('⚠ Please fill in your name and phone!', '#FF4500'); return; }
+    if (!rzpKey)          { showToast('⚠ Razorpay key not set. Add it in Admin Panel.', '#FF4500'); return; }
+
+    const s = getSaved();
+    const remaining = Math.max(0, (parseInt(s.totalPortions)||10) - (parseInt(s.soldPortions)||0));
+    if (qty > remaining)  { showToast(`⚠ Only ${remaining} portions left!`, '#FF4500'); return; }
+
+    const options = {
+      key: rzpKey,
+      amount: currentPrice * qty * 100,
+      currency: 'INR',
+      name: s.bizName || 'The Weekly Dish',
+      description: `${qty}× ${s.dishName || 'Weekly Dish'}`,
+      handler: function(response) {
+        // Auto-deduct portions on successful payment
+        s.soldPortions = (parseInt(s.soldPortions) || 0) + qty;
+        localStorage.setItem('weeklyDishData', JSON.stringify(s));
+        renderPortions(s);
+        showToast('🎉 PAYMENT SUCCESSFUL! Order confirmed!', 'var(--green)');
+        document.getElementById('payBtn').textContent = '✓ ORDER PLACED!';
+        document.getElementById('payBtn').disabled = true;
+      },
+      prefill: { name, contact: phone },
+      notes: { address: document.getElementById('custAddress').value, note: document.getElementById('custNote').value },
+      theme: { color: '#FFD700' },
+      modal: { ondismiss: () => showToast('Payment cancelled.', '#FF4500') }
+    };
+    new Razorpay(options).open();
+  }
+
+  // ── IMAGE UPLOAD ──
+  function handleImageUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      pendingImage = ev.target.result;
+      const preview = document.getElementById('adminImgPreview');
+      preview.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = pendingImage;
+      preview.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearImage() {
+    pendingImage = 'CLEAR';
+    document.getElementById('adminImgPreview').innerHTML = '<span>🍛</span>';
+    document.getElementById('imgFileInput').value = '';
+  }
+
+  // ── ADMIN ──
+  function openAdmin() {
+    document.getElementById('adminPanel').classList.add('open');
+    setTimeout(() => document.getElementById('pwInput').focus(), 60);
+    const s = getSaved();
+    const fields = {
+      a_bizName: s.bizName, a_dishName: s.dishName, a_dishDesc: s.dishDesc,
+      a_price: s.price, a_emoji: s.emoji, a_totalPortions: s.totalPortions,
+      a_soldPortions: s.soldPortions, a_deadline: s.deadline, a_delivery: s.delivery,
+      a_location: s.location, a_allergens: s.allergens, a_about: s.about,
+      a_sig: s.sig, a_phone: s.phone, a_email: s.email, a_contactLoc: s.contactLoc,
+      a_ig: s.ig, a_wa: s.wa, a_rzpKey: s.rzpKey
+    };
+    for (const [id, val] of Object.entries(fields)) {
+      const el = document.getElementById(id);
+      if (el) el.value = val || '';
+    }
+    // Restore image preview
+    const preview = document.getElementById('adminImgPreview');
+    preview.innerHTML = '';
+    if (s.dishImage) {
+      const img = document.createElement('img');
+      img.src = s.dishImage;
+      preview.appendChild(img);
+    } else {
+      preview.innerHTML = `<span>${s.emoji || '🍛'}</span>`;
+    }
+    pendingImage = null;
+  }
+
+  function closeAdmin() {
+    document.getElementById('adminPanel').classList.remove('open');
+    document.getElementById('pwGate').style.display = 'flex';
+    document.getElementById('adminForm').style.display = 'none';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwError').style.display = 'none';
+    pendingImage = null;
+  }
+
+  function checkPw() {
+    if (document.getElementById('pwInput').value === ADMIN_PASSWORD) {
+      document.getElementById('pwGate').style.display = 'none';
+      document.getElementById('adminForm').style.display = 'block';
+    } else {
+      document.getElementById('pwError').style.display = 'block';
+      document.getElementById('pwInput').value = '';
+      document.getElementById('pwInput').focus();
+    }
+  }
+
+  function saveAdmin() {
+    const s = getSaved();
+    const data = {
+      bizName:       document.getElementById('a_bizName').value,
+      dishName:      document.getElementById('a_dishName').value,
+      dishDesc:      document.getElementById('a_dishDesc').value,
+      price:         document.getElementById('a_price').value,
+      emoji:         document.getElementById('a_emoji').value || '🍛',
+      totalPortions: document.getElementById('a_totalPortions').value || '10',
+      soldPortions:  document.getElementById('a_soldPortions').value || '0',
+      deadline:      document.getElementById('a_deadline').value,
+      delivery:      document.getElementById('a_delivery').value,
+      location:      document.getElementById('a_location').value,
+      allergens:     document.getElementById('a_allergens').value,
+      about:         document.getElementById('a_about').value,
+      sig:           document.getElementById('a_sig').value,
+      phone:         document.getElementById('a_phone').value,
+      email:         document.getElementById('a_email').value,
+      contactLoc:    document.getElementById('a_contactLoc').value,
+      ig:            document.getElementById('a_ig').value,
+      wa:            document.getElementById('a_wa').value,
+      rzpKey:        document.getElementById('a_rzpKey').value,
+      dishImage:     s.dishImage || null,
+    };
+
+    if (pendingImage === 'CLEAR')      data.dishImage = null;
+    else if (pendingImage)             data.dishImage = pendingImage;
+
+    localStorage.setItem('weeklyDishData', JSON.stringify(data));
+    loadData();
+    closeAdmin();
+    showToast('✓ CHANGES SAVED & PUBLISHED!', 'var(--green)');
+    qty = 1;
+    document.getElementById('qtyDisplay').textContent = '1';
+    updateTotal();
+  }
+
+  function showToast(msg, bg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = bg || 'var(--green)';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // INIT
+  loadData();
+</script>
+</body>
+</html>
